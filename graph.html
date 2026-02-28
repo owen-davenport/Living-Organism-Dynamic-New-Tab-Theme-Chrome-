@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Living New Tab</title>
+    <style>
+        :root {
+            --text: #e7eef8;
+            --muted: #b4c1d0;
+            --placeholder: #9cb0c7;
+            --panel: rgba(7, 12, 20, 0.46);
+            --panel-border: rgba(255, 255, 255, 0.16);
+            --input-bg: rgba(12, 20, 33, 0.75);
+            --search-bg: transparent;
+            --search-border: rgba(255, 255, 255, 0.14);
+            --link-bg: rgba(13, 23, 37, 0.62);
+            --link-hover: rgba(22, 38, 58, 0.82);
+            --btn-bg: rgba(18, 35, 54, 0.8);
+            --btn-bg-hover: rgba(29, 54, 79, 0.9);
+            --page-bg: rgba(26, 53, 91, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--page-bg);
+            color-scheme: dark;
+            color: var(--text);
+            font-family: "Avenir Next", "SF Pro Display", "Segoe UI", sans-serif;
+        }
+
+        #canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .bookmarks-bar {
+            position: fixed;
+            top: 6px;
+            left: 0;
+            right: 0;
+            z-index: 3;
+            padding: 0 12px;
+            pointer-events: none;
+        }
+
+        .bookmarks-bar.hidden {
+            display: none;
+        }
+
+        .bookmarks-bar-inner {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 4px 4px 6px;
+            pointer-events: auto;
+            scrollbar-width: thin;
+        }
+
+        .bookmarks-bar-inner a {
+            text-decoration: none;
+            color: var(--text);
+            background: rgba(8, 18, 30, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 12px;
+            line-height: 1.2;
+            white-space: nowrap;
+            max-width: 220px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            backdrop-filter: blur(8px);
+        }
+
+        .bookmarks-bar-inner a:hover {
+            background: rgba(18, 36, 57, 0.75);
+            border-color: rgba(255, 255, 255, 0.24);
+        }
+
+        .overlay {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            pointer-events: none;
+        }
+
+        .dashboard {
+            width: min(760px, calc(100vw - 34px));
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            backdrop-filter: none;
+            box-shadow: none;
+            display: grid;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: baseline;
+            margin-bottom: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            backdrop-filter: none;
+            padding: 0;
+        }
+
+        .brand {
+            font-size: 31px;
+            letter-spacing: 0.35px;
+            font-weight: 600;
+        }
+
+        .clock {
+            color: var(--muted);
+            font-size: 18px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .top-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .settings-toggle {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: var(--btn-bg);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 7px 10px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .settings-toggle:hover {
+            background: var(--btn-bg-hover);
+        }
+
+        .settings-panel {
+            display: none;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            background: rgba(8, 16, 28, 0.7);
+            backdrop-filter: blur(8px);
+            padding: 10px;
+            gap: 9px;
+        }
+
+        .settings-panel.open {
+            display: grid;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .setting-row label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .setting-row input[type="color"] {
+            width: 42px;
+            height: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            border-radius: 8px;
+            background: transparent;
+            padding: 0;
+            cursor: pointer;
+        }
+
+        .search-wrap {
+            margin-bottom: 0;
+        }
+
+        .search {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid var(--search-border);
+            border-radius: 13px;
+            background: var(--search-bg);
+            backdrop-filter: blur(8px);
+            padding: 9px 14px;
+        }
+
+        .search input {
+            flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: 0;
+            outline: none;
+            color: var(--text);
+            font-size: 17px;
+        }
+
+        .search input::placeholder {
+            color: var(--placeholder);
+        }
+
+        .search button {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: var(--btn-bg);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .search button:hover {
+            background: var(--btn-bg-hover);
+        }
+
+        .link-section {
+            display: grid;
+            gap: 8px;
+        }
+
+        .link-section.hidden {
+            display: none;
+        }
+
+        .section-title {
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 0.2px;
+            text-transform: uppercase;
+        }
+
+        .quick {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .quick a {
+            display: block;
+            text-decoration: none;
+            color: var(--text);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            border-radius: 11px;
+            padding: 13px 12px;
+            background: var(--link-bg);
+            transition: background 120ms ease, transform 120ms ease, border-color 120ms ease;
+        }
+
+        .quick a:hover {
+            background: var(--link-hover);
+            border-color: rgba(255, 255, 255, 0.24);
+            transform: translateY(-1px);
+        }
+
+        .quick .label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+
+        .quick .sub {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 760px) {
+            .dashboard {
+                width: calc(100vw - 20px);
+            }
+
+            .brand {
+                font-size: 24px;
+            }
+
+            .clock {
+                font-size: 15px;
+            }
+
+            .top-right {
+                gap: 8px;
+            }
+
+            .quick {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="bookmarksBar" class="bookmarks-bar hidden">
+    <div id="bookmarksBarInner" class="bookmarks-bar-inner"></div>
+</div>
+
+<div class="overlay">
+    <div class="dashboard">
+        <div class="top">
+            <div class="brand">Google</div>
+            <div class="top-right">
+                <div class="clock" id="clock">--:--</div>
+                <button id="settingsToggle" class="settings-toggle" type="button" aria-label="Open settings">Settings</button>
+            </div>
+        </div>
+
+        <div id="settingsPanel" class="settings-panel" aria-hidden="true">
+            <div class="setting-row">
+                <label for="showShortcuts">
+                    <input id="showShortcuts" type="checkbox" />
+                    Show Shortcuts
+                </label>
+            </div>
+            <div class="setting-row">
+                <label for="showBookmarks">
+                    <input id="showBookmarks" type="checkbox" />
+                    Show Bookmarks
+                </label>
+            </div>
+            <div class="setting-row">
+                <span>Background</span>
+                <input id="bgColor" type="color" value="#1a355b" />
+            </div>
+        </div>
+
+        <div class="search-wrap">
+            <form class="search" action="https://www.google.com/search" method="GET">
+                <input id="q" name="q" type="text" placeholder="Search Google or type a URL" autocomplete="off" />
+                <button type="submit">Search</button>
+            </form>
+        </div>
+
+        <section id="shortcutsSection" class="link-section hidden">
+            <div class="section-title">Shortcuts</div>
+            <div id="shortcutsGrid" class="quick"></div>
+        </section>
+
+    </div>
+</div>
+
+<script src="graph.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Living Organism New Tab",
+  "version": "1.0.0",
+  "description": "Replaces Chrome New Tab with a dynamic living background scene.",
+  "permissions": ["theme", "storage", "bookmarks", "topSites"],
+  "chrome_url_overrides": {
+    "newtab": "graph.html"
+  }
+}
