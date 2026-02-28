@@ -7,8 +7,8 @@ This project can run as a Chrome extension that replaces your New Tab page.
 1. Open `chrome://extensions`
 2. Turn on **Developer mode** (top-right)
 3. Click **Load unpacked**
-4. Select this folder:
-   - `/Users/owendavenport/Desktop/tmp/little background proj`
+4. Select the project folder (the one containing `manifest.json`).
+   - If cloned from GitHub, choose your local clone directory.
 
 ## Use
 
